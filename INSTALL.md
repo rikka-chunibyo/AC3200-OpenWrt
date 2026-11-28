@@ -6,7 +6,20 @@ Use one Windows or Linux computer with a UART adapter, an Ethernet port, Python 
 
 ## 1. Set up the install computer
 
-Confirm the board's UART pinout and logic voltage. Connect ground and cross TX and RX using a compatible adapter. Leave the UART power pin disconnected and power the router from its normal supply. A USB TTL adapter or the included [Arduino Mega bridge](Arduino/hh4000_bridge/hh4000_bridge.ino) can carry the 115200 8N1 console.
+The Archer uses **3.3 V TTL logic** and the UART console runs at **115200 8N1**. Use a 3.3 V USB-to-TTL adapter or level-shift the included [Arduino Mega bridge](Arduino/hh4000_bridge/hh4000_bridge.ino) to 3.3 V on the router side. Power the router from its normal supply.
+
+Match the header orientation to the photos. RX and TX are labeled from the router's perspective. The square pad is TX.
+
+| Router pad | Connect to |
+| --- | --- |
+| VCC | **Leave disconnected** |
+| GND | Adapter GND |
+| RX | Adapter TX |
+| TX (square pad) | Adapter RX |
+
+<a href="assets/uart-header-location.jpg"><img src="assets/uart-header-location.jpg" width="640" alt="Archer C3200 PCB showing the location of the labeled UART header"></a>
+
+<a href="assets/uart-pinout.jpg"><img src="assets/uart-pinout.jpg" width="300" alt="Close-up of the Archer UART pads labeled VCC, GND, RX, and TX, with TX on the square pad"></a>
 
 Connect the computer directly to an Archer LAN jack. The tested rescue LAN jack is `swp1`. Configure that computer adapter as `192.168.1.2/24` with its gateway empty. In Windows use the adapter's IPv4 settings. On Linux use the connection editor for the wired adapter. CFE and the rescue LAN use `192.168.1.1`.
 
