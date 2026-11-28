@@ -1,0 +1,117 @@
+diff --git a/target/linux/bcm53xx/image/Makefile b/target/linux/bcm53xx/image/Makefile
+index 9bfab59..d888b7c 100644
+--- a/target/linux/bcm53xx/image/Makefile
++++ b/target/linux/bcm53xx/image/Makefile
+@@ -589,4 +589,17 @@ define Device/tplink_archer-c9-v1
+ endef
+ #TARGET_DEVICES += tplink_archer-c9-v1
+ 
++
++define Device/tplink_archer-c3200-v1
++  DEVICE_VENDOR := TP-Link
++  DEVICE_MODEL := Archer C3200
++  DEVICE_VARIANT := v1
++  DEVICE_DTS := bcm4709-tplink-archer-c3200-v1
++  DEVICE_PACKAGES := $(BRCMFMAC_43602A1) $(USB3_PACKAGES)
++  KERNEL_INITRAMFS_SUFFIX := .bin
++  KERNEL_INITRAMFS := kernel-bin | append-dtb
++  IMAGES :=
++endef
++TARGET_DEVICES += tplink_archer-c3200-v1
++
+ $(eval $(call BuildImage))
+diff --git a/target/linux/bcm53xx/patches-6.12/999-arm-dts-bcm4709-archer-c3200-v1-ram.patch b/target/linux/bcm53xx/patches-6.12/999-arm-dts-bcm4709-archer-c3200-v1-ram.patch
+new file mode 100644
+index 0000000..bb7039d
+--- /dev/null
++++ b/target/linux/bcm53xx/patches-6.12/999-arm-dts-bcm4709-archer-c3200-v1-ram.patch
+@@ -0,0 +1,89 @@
++ARM: dts: bcm4709: add read-only Archer C3200 v1 bring-up board
++
++--- a/arch/arm/boot/dts/broadcom/Makefile
+++++ b/arch/arm/boot/dts/broadcom/Makefile
++@@ -72,1 +72,2 @@
++ 	bcm4709-netgear-r8000.dtb \
+++	bcm4709-tplink-archer-c3200-v1.dtb \
++--- /dev/null
+++++ b/arch/arm/boot/dts/broadcom/bcm4709-tplink-archer-c3200-v1.dts
++@@ -0,0 +1,79 @@
+++// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+++/dts-v1/;
+++
+++#include "bcm4709.dtsi"
+++
+++/ {
+++	compatible = "tplink,archer-c3200-v1", "brcm,bcm4709", "brcm,bcm4708";
+++	model = "TP-Link Archer C3200 v1";
+++
+++	aliases {
+++		serial0 = &uart0;
+++	};
+++
+++	chosen {
+++		stdout-path = "serial0:115200n8";
+++		bootargs = "console=ttyS0,115200";
+++	};
+++
+++	memory@0 {
+++		device_type = "memory";
+++		reg = <0x00000000 0x08000000>;
+++	};
+++};
+++
+++&srab {
+++	status = "okay";
+++
+++	ports {
+++		port@0 { label = "swp0"; };
+++		port@1 { label = "swp1"; };
+++		port@2 { label = "swp2"; };
+++		port@3 { label = "swp3"; };
+++		port@4 { label = "swp4"; };
+++	};
+++};
+++
+++&spi_nor {
+++	status = "okay";
+++
+++	partitions {
+++		compatible = "fixed-partitions";
+++		#address-cells = <1>;
+++		#size-cells = <1>;
+++
+++		partition@0 {
+++			label = "boot";
+++			reg = <0x000000 0x040000>;
+++			read-only;
+++		};
+++
+++		partition@40000 {
+++			label = "linux";
+++			reg = <0x040000 0x170000>;
+++			read-only;
+++		};
+++
+++		partition@1b0000 {
+++			label = "stock-rootfs";
+++			reg = <0x1b0000 0xe20000>;
+++			read-only;
+++		};
+++
+++		partition@fd0000 {
+++			label = "reserved";
+++			reg = <0xfd0000 0x020000>;
+++			read-only;
+++		};
+++
+++		partition@ff0000 {
+++			label = "nvram";
+++			reg = <0xff0000 0x010000>;
+++			read-only;
+++		};
+++	};
+++};
+++
+++&usb3_phy {
+++	status = "okay";
+++};
