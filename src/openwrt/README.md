@@ -1,33 +1,22 @@
 # Building the Archer images
 
-The supplied images install from Windows or Linux using the [install guide](../../INSTALL.md). A build uses a Linux host with the OpenWrt build prerequisites and the device-tree compiler tools `fdtget` and `fdtput`. WSL is an option if building on a Windows machine. [Upstream build prerequisites](https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem)
-
-Use a clean checkout for the pinned OpenWrt v25.12.6 source. The patch adds the Archer profile and device tree. The feed file records the LuCI and packages commits used for the tested build. Run these commands from the root of this repository.
+On Linux or WSL, install the OpenWrt build prerequisites and the device-tree compiler tools `fdtget` and `fdtput`. Start from this checkout on the Linux filesystem. [Upstream build prerequisites](https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem)
 
 ```sh
-git clone https://github.com/openwrt/openwrt.git build/openwrt
-git -C build/openwrt checkout --detach 64900e756efa667774214f9c6b17c113222e01f7
-git -C build/openwrt apply "$PWD/src/openwrt/patches/0001-archer-c3200-ca-v1.patch"
-cp src/openwrt/feeds.conf build/openwrt/feeds.conf
-cp src/openwrt/archer-c3200.config build/openwrt/.config
-(
-  cd build/openwrt
-  ./scripts/feeds update -a
-  ./scripts/feeds install -a
-  make defconfig
-  make -j"$(nproc)"
-)
+python3 src/openwrt/build.py
 ```
 
-Download the Canadian 160116 archive directly from TP-Link and retain its ZIP. The SHA-256 of the official ZIP used during development was `56743727d28f140f752cf18b006133d1a529a54b93f70b90ee71eee1a4907a0c`. Assemble into a new directory and check the manifest. [Official Canadian v1 download](https://www.tp-link.com/ca/support/download/archer-c3200/v1/#Firmware)
+The builder fetches OpenWrt v25.12.6 at the pinned revision, the pinned LuCI and packages feeds, and the official Canadian 160116 factory ZIP. OpenWrt downloads the sources for the packages selected by `archer-c3200.config`. The builder applies the Archer patch, compiles the selected profile, and puts `rescue.bin`, `openwrt-os-area.bin`, and `SHA256SUMS` in `build/images/`.
+
+To use fewer cores or reuse your own copy of the factory ZIP, pass `--jobs` or `--factory-zip`. A repeat build can reuse the upstream checkout and its download cache. Choose a new image directory with `--output`.
 
 ```sh
-python3 src/openwrt/assemble.py build/openwrt /path/to/ArcherC3200-CA-v1-160116.zip build/images
-(cd build/images && sha256sum -c SHA256SUMS)
+python3 src/openwrt/build.py --jobs 4 --factory-zip /path/to/ArcherC3200-CA-v1-160116.zip --output build/images-next
+(cd build/images-next && sha256sum -c SHA256SUMS)
 ```
 
-The assembler reads the official download's 512-byte kernel prefix and uses the compiled OpenWrt kernel and filesystem for the payload. It writes the RAM rescue, flash image, and manifest. Compilers, timestamps, and package provenance can change hashes between builds. The included install images are the matched hardware-tested artifacts. Test a rebuilt image before using it for a persistent install.
+The assembler verifies the BIN inside the official ZIP and reads its 512-byte kernel prefix. It uses the compiled OpenWrt kernel and filesystem for the payload. Compilers and timestamps can change hashes between builds. The included install images are the matched hardware-tested artifacts. Test a rebuilt image before using it for a persistent install. [Official Canadian v1 firmware](https://www.tp-link.com/ca/support/download/archer-c3200/v1/#Firmware) / [Install guide](../../INSTALL.md)
 
 ## Sources and licenses
 
-The OpenWrt source revision, config, patch, and feed revisions above identify the build inputs. The tested images used the official OpenWrt 25.12.6 Cortex-A9 GCC 14.3.0 musl toolchain. The Broadcom radio firmware comes from OpenWrt's linux-firmware package. [Broadcom firmware terms](../../LICENSES/LICENCE.broadcom_bcm43xx) The device tree carries its upstream license notice. The Arduino bridge files retain their original headers and come from the same project as the [HH4000-OpenWrt bridge](https://github.com/rikka-chunibyo/HH4000-OpenWrt/tree/main/Arduino). [OpenWrt source](https://github.com/openwrt/openwrt/tree/v25.12.6) / [License texts](../../LICENSES/)
+The OpenWrt source revision in `build.py`, config, patch, and feed revisions identify the build inputs. The tested images used the official OpenWrt 25.12.6 Cortex-A9 GCC 14.3.0 musl toolchain. The Broadcom radio firmware comes from OpenWrt's linux-firmware package. [Broadcom firmware terms](../../LICENSES/LICENCE.broadcom_bcm43xx) The device tree carries its upstream license notice. The Arduino bridge files retain their original headers and come from the same project as the [HH4000-OpenWrt bridge](https://github.com/rikka-chunibyo/HH4000-OpenWrt/tree/main/Arduino). [OpenWrt source](https://github.com/openwrt/openwrt/tree/v25.12.6) / [License texts](../../LICENSES/)
