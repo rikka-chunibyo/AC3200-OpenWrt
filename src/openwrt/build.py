@@ -44,7 +44,11 @@ def prepare_tree(build):
     if not applied:
         subprocess.run(["git", "apply", str(patch)], cwd=tree, check=True)
     shutil.copyfile(HERE / "feeds.conf", tree / "feeds.conf")
+    subprocess.run(["./scripts/feeds", "update", "-a"], cwd=tree, check=True)
+    subprocess.run(["./scripts/feeds", "install", "-a"], cwd=tree, check=True)
+    # Feed updates refresh .config before new feed packages are visible.
     shutil.copyfile(HERE / "archer-c3200.config", tree / ".config")
+    subprocess.run(["make", "defconfig"], cwd=tree, check=True)
     return tree
 
 
@@ -84,13 +88,7 @@ def main():
             factory = args.factory_zip or fetch_factory(BUILD)
             factory_image(factory)
             tree = prepare_tree(BUILD)
-            for command in (
-                ["./scripts/feeds", "update", "-a"],
-                ["./scripts/feeds", "install", "-a"],
-                ["make", "defconfig"],
-                ["make", f"-j{args.jobs}"],
-            ):
-                subprocess.run(command, cwd=tree, check=True)
+            subprocess.run(["make", f"-j{args.jobs}"], cwd=tree, check=True)
             output.parent.mkdir(parents=True, exist_ok=True)
             with TemporaryDirectory(dir=output.parent) as directory:
                 images = Path(directory) / "images"

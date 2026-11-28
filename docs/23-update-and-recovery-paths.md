@@ -37,3 +37,20 @@ LuCI's firmware upload uses OpenWrt sysupgrade and can provide the browser-based
 Browser upgrades need a board-specific sysupgrade image and handler that validate the device and layout, write only the firmware region, and are tested for configuration retention, boot, and recovery. This would give users wired updates after the first install. The stock-to-OpenWrt installation question remains open.
 
 OpenWrt's built-in failsafe runs from the installed kernel and root filesystem. The local build includes its preinit hooks, but the Archer device tree has no board-specific button mapping and wired failsafe entry has not been verified. It would be useful for recovering settings on a bootable installation. The tested CFE RAM recovery remains the path for restoring the firmware itself.
+
+### Add GRETAP over SSH
+
+The build configuration selects the GRE protocol scripts and LuCI GRE editor. On the existing Archer 25.12.6 installation, signed APKs built against that installation's exact kernel ABI added GRETAP to the writable overlay. The packages used about 160 KiB and a brief network service restart registered the new protocols.
+
+For an existing installation, use a package bundle for that image's kernel ABI and signing key. Check the installed kernel package with `apk list --installed kernel`. Its full version includes the ABI hash. Matching just the OpenWrt release and the version from `uname -r` does not establish compatibility.
+
+With the compatible APKs and their checksum manifest copied to `/tmp/gretap-packages`, run these checks over SSH.
+
+```sh
+cd /tmp/gretap-packages &&
+sha256sum -c SHA256SUMS &&
+apk --no-network verify ./*.apk &&
+apk --no-network add --simulate ./*.apk
+```
+
+When the checks pass and the simulation lists only the GRE packages and their dependencies, install them from that directory with `apk --no-network add ./*.apk`. Load the modules with `kmodloader`, then run `/etc/init.d/network restart` from a wired LAN connection. Reconnect over SSH and check `ubus call network get_proto_handlers` for `gretap` and `grev6tap`. In LuCI, open **Network**, select **Interfaces**, then choose **Add new interface**.
